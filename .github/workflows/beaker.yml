@@ -238,6 +238,10 @@ jobs:
         if: ${{ inputs.beaker_hypervisor == 'lima' && inputs.install_lima_dependencies == true }}
         uses: lima-vm/lima-actions/setup@55627e31b78637bf254a8b2a14da8ea7d12564e5 # v1.1.0
         id: lima-actions-setup
+      # QEMU 10.2+ aborts on Lima's user-v2 network when it uses io_uring: https://github.com/lima-vm/lima/issues/5722
+      - name: Disable io_uring for QEMU
+        if: ${{ inputs.beaker_hypervisor == 'lima' && inputs.install_lima_dependencies == true }}
+        run: sudo sysctl -w kernel.io_uring_disabled=1
       - name: Setup ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
