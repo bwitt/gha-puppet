@@ -229,6 +229,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends vagrant vagrant-libvirt libvirt-daemon-system libvirt-daemon qemu-system-x86 qemu-utils dnsmasq
           sudo chmod 666 /var/run/libvirt/libvirt-sock
+      - name: Setup Incus
+        if: ${{ inputs.beaker_hypervisor == 'incus' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y incus qemu-system-x86 ovmf genisoimage
+          sudo incus admin init --minimal
+          sudo usermod -aG incus-admin "$USER"
+          # The group change only applies to new logins
+          sudo chmod 666 /var/lib/incus/unix.socket
+          # Docker sets the FORWARD policy to DROP, which blocks the Incus bridge
+          if sudo iptables -n -L DOCKER-USER >/dev/null 2>&1; then
+            sudo iptables -I DOCKER-USER -i incusbr0 -j ACCEPT
+            sudo iptables -I DOCKER-USER -o incusbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+          fi
       - name: Setup ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
